@@ -8,18 +8,23 @@ impl KuuInput {
         Self
     }
 
-    pub fn run(&self) -> io::Result<()> {
+    pub fn run<F>(&self, mut callback: F) -> io::Result<()>
+    where
+        F: FnMut(&str),
+    {
         loop {
             print!("> ");
             io::stdout().flush()?;
 
             let mut line = String::new();
+
             match io::stdin().read_line(&mut line) {
                 Ok(0) => break,
                 Ok(_) => {
                     let line = line.trim();
+
                     if !line.is_empty() {
-                        println!("You entered: {}", line);
+                        callback(line);
                     }
                 }
                 Err(err) => {
