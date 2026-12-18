@@ -1,7 +1,7 @@
-mod parser;
-
-pub use parser::KuuParser;
+mod parse;
+mod read;
 
 pub fn run() -> std::io::Result<()> {
-    KuuParser::new().run()
+    let parser = parse::KuuParser::new();
+    read::KuuInput::new().run(|input| parser.run(input))
 }
