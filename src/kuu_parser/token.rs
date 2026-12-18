@@ -14,6 +14,10 @@ impl Token {
     pub fn new() -> Self {
         Self
     }
+
+    pub fn tokenize(input: &str) -> Vec<Token> {
+        return vec![]; // Placeholder implementation
+    }
 }
  
 impl fmt::Display for TokenKind {
