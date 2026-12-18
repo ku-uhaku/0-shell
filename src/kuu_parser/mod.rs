@@ -1,5 +1,7 @@
 mod read;
 mod parse;
+pub mod lexer;
+pub mod token;
 
 use read::KuuInput;
 use parse::KuuParse;

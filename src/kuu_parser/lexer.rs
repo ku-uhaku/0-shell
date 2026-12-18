@@ -1,3 +1,7 @@
+use super::token::{Token, TokenKind};
+use std::iter::Peekable;
+use std::str::CharIndices;
+
 pub struct KuuLexer<'a> {
     src: &'a str,
     chars: Peekable<CharIndices<'a>>,
@@ -38,19 +42,22 @@ impl<'a> KuuLexer<'a> {
     }
     /* cursor helper methods */
 
-    fn next_token(&mut self) -> Option<Token> {
+    pub fn next_token(&mut self) -> Option<Token> {
         self.skip_whitespace_and_comments();
         let kind = match self.peek() {
             None => TokenKind::Eof,
             Some('|') => self.single(TokenKind::Pipe),
             Some('<') => self.single(TokenKind::RedirectIn),
             Some('>') => self.one_or_two(TokenKind::RedirectOut, TokenKind::RedirectAppend),
-            
-            Some('!') => self.single(TokenKind::RedirectAppend),
             Some(';') => self.single(TokenKind::Semicolon),
             Some(c) => TokenKind::Word(self.read_word(c)?),
         };
         Some(Token { kind })
+    }
+
+    fn read_word(&mut self, first: char) -> Option<String> {
+        // TO DO
+        None
     }
 
     fn single(&mut self, kind: TokenKind) -> TokenKind {
