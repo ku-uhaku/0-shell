@@ -120,7 +120,7 @@ impl<'a> KuuLexer<'a> {
     fn skip_whitespace_and_comments(&mut self) {
         while let Some(c) = self.peek() {
             match c {
-                ' ' | '\t' | '\n' => {
+                ' ' | '\t' | '\n' | '\r' => {
                     self.bump();
                 }
                 '#' => {
