@@ -1,4 +1,4 @@
-use super::lexer::LexError;
+use super::error::KuuError;
 use super::token::{Token, TokenKind};
 
 #[derive(Debug, Default)]
@@ -11,7 +11,7 @@ impl KuuParse {
         Self::default()
     }
 
-    pub fn run(&mut self, input: &str) -> Result<&[Token], LexError> {
+    pub fn run(&mut self, input: &str) -> Result<&[Token], KuuError> {
         self.tokens = Token::tokenize(input)?;
         Ok(&self.tokens)
     }

@@ -1,30 +1,15 @@
+use super::error::KuuError;
 use super::token::{Token, TokenKind};
 use std::iter::Peekable;
 use std::str::CharIndices;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct LexError {
-    pub offset: usize,
-    pub message: &'static str,
-}
-
-impl std::fmt::Display for LexError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} at byte {}", self.message, self.offset)
-    }
-}
-
-impl std::error::Error for LexError {}
-
 pub struct KuuLexer<'a> {
-    src: &'a str,
     chars: Peekable<CharIndices<'a>>,
 }
 
 impl<'a> KuuLexer<'a> {
     pub fn new(src: &'a str) -> Self {
         Self {
-            src,
             chars: src.char_indices().peekable(),
         }
     }
@@ -34,18 +19,6 @@ impl<'a> KuuLexer<'a> {
     // Peek at the next character without consuming it
     fn peek(&mut self) -> Option<char> {
         return self.chars.peek().map(|(_, c)| *c);
-    }
-
-    // Get the current offset in the source string
-    fn offset(&mut self) -> usize {
-        return self.chars.peek().map(|&(i, _)| i).unwrap_or(self.src.len());
-    }
-
-    fn error(&mut self, message: &'static str) -> LexError {
-        LexError {
-            offset: self.offset(),
-            message,
-        }
     }
 
     // Consume and return the next character
@@ -63,7 +36,7 @@ impl<'a> KuuLexer<'a> {
     }
     /* cursor helper methods */
 
-    pub fn next_token(&mut self) -> Result<Token, LexError> {
+    pub fn next_token(&mut self) -> Result<Token, KuuError> {
         self.skip_whitespace_and_comments();
         let kind = match self.peek() {
             None => TokenKind::Eof,
@@ -80,7 +53,7 @@ impl<'a> KuuLexer<'a> {
         c.is_whitespace() || matches!(c, '|' | '<' | '>' | ';')
     }
 
-    fn read_word(&mut self) -> Result<String, LexError> {
+    fn read_word(&mut self) -> Result<String, KuuError> {
         let mut word: String = String::new();
 
         while let Some(c) = self.peek() {
@@ -99,25 +72,25 @@ impl<'a> KuuLexer<'a> {
         Ok(word)
     }
 
-    fn read_escaped_char(&mut self, word: &mut String) -> Result<(), LexError> {
+    fn read_escaped_char(&mut self, word: &mut String) -> Result<(), KuuError> {
         if let Some(c) = self.bump() {
             word.push(c);
             return Ok(());
         }
-        Err(self.error("trailing escape"))
+        Err(KuuError("trailing escape"))
     }
 
-    fn read_single_quoted_string(&mut self, word: &mut String) -> Result<(), LexError> {
+    fn read_single_quoted_string(&mut self, word: &mut String) -> Result<(), KuuError> {
         while let Some(c) = self.bump() {
             if c == '\'' {
                 return Ok(());
             }
             word.push(c);
         }
-        Err(self.error("unterminated single-quoted string"))
+        Err(KuuError("unterminated single-quoted string"))
     }
 
-    fn read_double_quoted_string(&mut self, word: &mut String) -> Result<(), LexError> {
+    fn read_double_quoted_string(&mut self, word: &mut String) -> Result<(), KuuError> {
         while let Some(c) = self.bump() {
             if c == '"' {
                 return Ok(());
@@ -128,7 +101,7 @@ impl<'a> KuuLexer<'a> {
                 word.push(c);
             }
         }
-        Err(self.error("unterminated double-quoted string"))
+        Err(KuuError("unterminated double-quoted string"))
     }
 
     fn single(&mut self, kind: TokenKind) -> TokenKind {

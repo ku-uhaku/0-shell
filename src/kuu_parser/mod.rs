@@ -1,3 +1,4 @@
+mod error;
 pub mod lexer;
 mod parse;
 mod read;

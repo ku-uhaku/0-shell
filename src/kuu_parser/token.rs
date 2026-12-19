@@ -1,6 +1,7 @@
 use std::fmt;
 
-use super::lexer::{KuuLexer, LexError};
+use super::error::KuuError;
+use super::lexer::KuuLexer;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Token {
@@ -19,7 +20,7 @@ pub enum TokenKind {
 }
 
 impl Token {
-    pub fn tokenize(input: &str) -> Result<Vec<Token>, LexError> {
+    pub fn tokenize(input: &str) -> Result<Vec<Token>, KuuError> {
         let mut lexer = KuuLexer::new(input);
         let mut tokens = Vec::new();
 
@@ -146,11 +147,11 @@ mod tests {
     #[test]
     fn reports_unterminated_quotes_and_trailing_escapes() {
         assert_eq!(
-            Token::tokenize("echo 'unfinished").unwrap_err().message,
+            Token::tokenize("echo 'unfinished").unwrap_err().0,
             "unterminated single-quoted string"
         );
         assert_eq!(
-            Token::tokenize("echo trailing\\").unwrap_err().message,
+            Token::tokenize("echo trailing\\").unwrap_err().0,
             "trailing escape"
         );
     }
