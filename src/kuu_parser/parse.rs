@@ -1,3 +1,5 @@
+use std::fmt;
+
 use super::error::KuuError;
 use super::token::{Token, TokenKind};
 
@@ -11,9 +13,9 @@ impl KuuParse {
         Self::default()
     }
 
-    pub fn run(&mut self, input: &str) -> Result<&[Token], KuuError> {
+    pub fn run(&mut self, input: &str) -> Result<(), KuuError> {
         self.tokens = Token::tokenize(input)?;
-        Ok(&self.tokens)
+        Ok(())
     }
 
     fn peek(&self) -> Option<&Token> {
@@ -49,5 +51,31 @@ impl KuuParse {
         };
         self.advance();
         Some(word)
+    }
+}
+
+impl fmt::Display for KuuParse {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Tokens:")?;
+        for (index, token) in self.tokens.iter().enumerate() {
+            write!(f, "\n  {}. {}", index + 1, token)?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::KuuParse;
+
+    #[test]
+    fn displays_tokens_on_separate_lines() {
+        let mut parser = KuuParse::new();
+        parser.run("echo hi|cat").unwrap();
+
+        assert_eq!(
+            parser.to_string(),
+            "Tokens:\n  1. Word(\"echo\")\n  2. Word(\"hi\")\n  3. Pipe\n  4. Word(\"cat\")\n  5. Eof"
+        );
     }
 }

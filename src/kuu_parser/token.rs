@@ -37,10 +37,16 @@ impl Token {
     }
 }
 
+impl fmt::Display for Token {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.kind)
+    }
+}
+
 impl fmt::Display for TokenKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            TokenKind::Word(word) => write!(f, "Word({})", word),
+            TokenKind::Word(word) => write!(f, "Word({word:?})"),
             TokenKind::Pipe => write!(f, "Pipe"),
             TokenKind::RedirectIn => write!(f, "RedirectIn"),
             TokenKind::RedirectOut => write!(f, "RedirectOut"),
@@ -154,5 +160,14 @@ mod tests {
             Token::tokenize("echo trailing\\").unwrap_err().0,
             "trailing escape"
         );
+    }
+
+    #[test]
+    fn formats_tokens_readably() {
+        let token = Token {
+            kind: TokenKind::Word("echo hello".into()),
+        };
+
+        assert_eq!(token.to_string(), "Word(\"echo hello\")");
     }
 }

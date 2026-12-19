@@ -1,8 +1,8 @@
 mod error;
-pub mod lexer;
 mod parse;
 mod read;
 pub mod token;
+pub mod lexer;
 
 use parse::KuuParse;
 use read::KuuInput;
@@ -20,7 +20,7 @@ impl KuuParser {
         let mut parser = KuuParse::new();
 
         input.run(|line| match parser.run(line) {
-            Ok(tokens) => println!("{tokens:?}"),
+            Ok(()) => println!("{parser}"),
             Err(error) => eprintln!("Lexer error: {error}"),
         })
     }
