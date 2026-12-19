@@ -27,10 +27,7 @@ impl KuuInput {
                         callback(line);
                     }
                 }
-                Err(err) => {
-                    eprintln!("Error reading input: {}", err);
-                    break;
-                }
+                Err(err) => return Err(err),
             }
         }
 

@@ -1,10 +1,10 @@
-mod read;
-mod parse;
 pub mod lexer;
+mod parse;
+mod read;
 pub mod token;
 
-use read::KuuInput;
 use parse::KuuParse;
+use read::KuuInput;
 
 #[derive(Debug, Default)]
 pub struct KuuParser;
@@ -16,9 +16,12 @@ impl KuuParser {
 
     pub fn run(&self) -> std::io::Result<()> {
         let input = KuuInput::new();
-        let parser = KuuParse::new();
+        let mut parser = KuuParse::new();
 
-        input.run(|line| parser.run(line))
+        input.run(|line| match parser.run(line) {
+            Ok(tokens) => println!("{tokens:?}"),
+            Err(error) => eprintln!("Lexer error: {error}"),
+        })
     }
 }
 

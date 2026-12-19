@@ -1,6 +1,6 @@
 use std::fmt;
 
-use super::lexer::KuuLexer;
+use super::lexer::{KuuLexer, LexError};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Token {
@@ -9,27 +9,22 @@ pub struct Token {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TokenKind {
-    Word(String), // String token representing a word
-    Pipe,        // '|' token
-    RedirectIn,  // '<' token
-    RedirectOut, // '>' token
+    Word(String),   // String token representing a word
+    Pipe,           // '|' token
+    RedirectIn,     // '<' token
+    RedirectOut,    // '>' token
     RedirectAppend, // '>>' token
-    Semicolon,  // ';' token
-    Eof,        // End of input
+    Semicolon,      // ';' token
+    Eof,            // End of input
 }
 
 impl Token {
-    pub fn new() -> Self {
-        Self {
-            kind: TokenKind::Eof,
-        }
-    }
-
-    pub fn tokenize(input: &str) -> Vec<Token> {
+    pub fn tokenize(input: &str) -> Result<Vec<Token>, LexError> {
         let mut lexer = KuuLexer::new(input);
         let mut tokens = Vec::new();
 
-        while let Some(token) = lexer.next_token() {
+        loop {
+            let token = lexer.next_token()?;
             let is_eof = token.kind == TokenKind::Eof;
             tokens.push(token);
             if is_eof {
@@ -37,10 +32,10 @@ impl Token {
             }
         }
 
-        tokens
+        Ok(tokens)
     }
 }
- 
+
 impl fmt::Display for TokenKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -57,7 +52,7 @@ impl fmt::Display for TokenKind {
 
 #[cfg(test)]
 mod tests {
-    use super::{TokenKind, Token};
+    use super::{Token, TokenKind};
 
     #[test]
     fn print_token_kind_formats() {
@@ -72,35 +67,91 @@ mod tests {
 
     #[test]
     fn tokenizes_words_and_punctuation() {
-        let tokens = Token::tokenize("echo hello|cat;");
+        let tokens = Token::tokenize("echo hello|cat;").unwrap();
 
         assert_eq!(
             tokens,
             vec![
-                Token { kind: TokenKind::Word("echo".into()) },
-                Token { kind: TokenKind::Word("hello".into()) },
-                Token { kind: TokenKind::Pipe },
-                Token { kind: TokenKind::Word("cat".into()) },
-                Token { kind: TokenKind::Semicolon },
-                Token { kind: TokenKind::Eof },
+                Token {
+                    kind: TokenKind::Word("echo".into())
+                },
+                Token {
+                    kind: TokenKind::Word("hello".into())
+                },
+                Token {
+                    kind: TokenKind::Pipe
+                },
+                Token {
+                    kind: TokenKind::Word("cat".into())
+                },
+                Token {
+                    kind: TokenKind::Semicolon
+                },
+                Token {
+                    kind: TokenKind::Eof
+                },
             ]
         );
     }
 
     #[test]
     fn tokenizes_redirect_append() {
-        let tokens = Token::tokenize("echo hi>>out");
+        let tokens = Token::tokenize("echo hi>>out").unwrap();
 
         assert_eq!(
             tokens,
             vec![
-                Token { kind: TokenKind::Word("echo".into()) },
-                Token { kind: TokenKind::Word("hi".into()) },
-                Token { kind: TokenKind::RedirectAppend },
-                Token { kind: TokenKind::Word("out".into()) },
-                Token { kind: TokenKind::Eof },
+                Token {
+                    kind: TokenKind::Word("echo".into())
+                },
+                Token {
+                    kind: TokenKind::Word("hi".into())
+                },
+                Token {
+                    kind: TokenKind::RedirectAppend
+                },
+                Token {
+                    kind: TokenKind::Word("out".into())
+                },
+                Token {
+                    kind: TokenKind::Eof
+                },
             ]
         );
     }
-}
 
+    #[test]
+    fn tokenizes_quoted_and_escaped_delimiters_as_words() {
+        let tokens = Token::tokenize("echo 'a|b' c\\;d").unwrap();
+
+        assert_eq!(
+            tokens,
+            vec![
+                Token {
+                    kind: TokenKind::Word("echo".into())
+                },
+                Token {
+                    kind: TokenKind::Word("a|b".into())
+                },
+                Token {
+                    kind: TokenKind::Word("c;d".into())
+                },
+                Token {
+                    kind: TokenKind::Eof
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn reports_unterminated_quotes_and_trailing_escapes() {
+        assert_eq!(
+            Token::tokenize("echo 'unfinished").unwrap_err().message,
+            "unterminated single-quoted string"
+        );
+        assert_eq!(
+            Token::tokenize("echo trailing\\").unwrap_err().message,
+            "trailing escape"
+        );
+    }
+}
